@@ -1,0 +1,33 @@
+version: "3.9"
+
+services:
+
+  # ── FastAPI inference backend ──────────────────────────────────────────────
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: apollo9_api
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./model:/app/model                   # your .keras model files go here
+      - ./thermal_model:/app/thermal_model   # your thermal .keras files go here
+    restart: unless-stopped
+
+  # ── Streamlit frontend ─────────────────────────────────────────────────────
+  streamlit:
+    build:
+      context: .
+      dockerfile: Dockerfile.streamlit
+    container_name: apollo9_ui
+    ports:
+      - "8501:8501"
+    environment:
+      - API_BASE_URL=http://api:8000         # internal Docker network URL
+    volumes:
+      - ./history:/app/history               # persists analysis history across restarts
+      - ./assets:/app/assets                 # persists uploaded images and logo
+    depends_on:
+      - api
+    restart: unless-stopped

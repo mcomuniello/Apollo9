@@ -1,0 +1,47 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# System libraries for OpenCV
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libgl1 \
+    libglib2.0-0 \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install all frontend + fallback inference dependencies
+RUN pip install --no-cache-dir \
+    streamlit \
+    tensorflow \
+    numpy \
+    pandas \
+    pillow \
+    plotly \
+    lime \
+    scikit-image \
+    opencv-python-headless \
+    reportlab \
+    shap \
+    scipy \
+    requests
+
+# Copy all application files
+COPY app.py .
+COPY api_client.py .
+COPY inference.py .
+COPY thermal_inference.py .
+COPY explainability.py .
+
+# Persistent directories (history, uploads, logo) are volume-mounted at runtime
+RUN mkdir -p model thermal_model history assets/uploads assets/logo
+
+EXPOSE 8501
+
+# API_BASE_URL is injected by docker-compose so the frontend can reach the backend
+ENV API_BASE_URL=http://api:8000
+
+CMD ["streamlit", "run", "app.py", \
+     "--server.port=8501", \
+     "--server.address=0.0.0.0", \
+     "--server.headless=true", \
+     "--browser.gatherUsageStats=false"]

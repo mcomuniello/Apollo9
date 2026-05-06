@@ -1,0 +1,16 @@
+streamlit
+tensorflow
+numpy
+pandas
+pillow
+plotly
+lime
+scikit-image
+opencv-python-headless
+reportlab
+shap
+scipy
+fastapi
+uvicorn
+python-multipart
+requests

@@ -1,0 +1,39 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# System libraries needed by OpenCV and TensorFlow
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libgl1 \
+    libglib2.0-0 \
+    libsm6 \
+    libxext6 \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install only the packages the API needs (keeps image smaller and faster to build)
+RUN pip install --no-cache-dir \
+    tensorflow \
+    numpy \
+    pillow \
+    opencv-python-headless \
+    scipy \
+    scikit-image \
+    fastapi \
+    "uvicorn[standard]" \
+    python-multipart
+
+# Copy inference code and API entrypoint
+COPY inference.py .
+COPY thermal_inference.py .
+COPY app_api.py .
+
+# Model directories — populated by Docker volume mounts at runtime
+RUN mkdir -p model thermal_model
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=10s --retries=3 \
+  CMD curl -f http://localhost:8000/health || exit 1
+
+CMD ["uvicorn", "app_api:app", "--host", "0.0.0.0", "--port", "8000"]
